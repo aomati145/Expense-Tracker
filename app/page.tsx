@@ -1,65 +1,150 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import { Calendar, TrendingDown, Wallet, Loader2 } from 'lucide-react';
+import { StatCard } from '@/components/dashboard/StatCard';
+import { CategoryBarChart } from '@/components/dashboard/CategoryBarChart';
+import { TrendsLineChart } from '@/components/dashboard/TrendsLineChart';
+import { Summary } from '@/components/dashboard/Summary';
+import { getExpenses } from '@/lib/api/expenses';
+import type { ExpenseResponse } from '@/lib/types/api';
+
+export default function Dashboard() {
+  const [expenses, setExpenses] = useState<ExpenseResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchExpenses = async () => {
+      try {
+        const data = await getExpenses();
+        setExpenses(data);
+      } catch (error) {
+        console.error('Failed to fetch expenses:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchExpenses();
+  }, []);
+
+  // Calculate totals
+  const getTodayTotal = () => {
+    const today = new Date().toISOString().split('T')[0];
+    return expenses
+      .filter(expense => expense.date.split('T')[0] === today)
+      .reduce((sum, expense) => sum + expense.amount, 0);
+  };
+
+  const getWeekTotal = () => {
+    const today = new Date();
+    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+    return expenses
+      .filter(expense => {
+        const expenseDate = new Date(expense.date);
+        return expenseDate >= weekAgo && expenseDate <= today;
+      })
+      .reduce((sum, expense) => sum + expense.amount, 0);
+  };
+
+  const getMonthTotal = () => {
+    const today = new Date();
+    const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+    return expenses
+      .filter(expense => {
+        const expenseDate = new Date(expense.date);
+        return expenseDate >= monthAgo && expenseDate <= today;
+      })
+      .reduce((sum, expense) => sum + expense.amount, 0);
+  };
+
+  const todayTotal = getTodayTotal();
+  const weekTotal = getWeekTotal();
+  const monthTotal = getMonthTotal();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-12 w-12 text-zinc-400 mx-auto animate-spin" />
+          <p className="text-lg font-medium text-zinc-900">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-zinc-50">
+      {/* Hero Section */}
+      <div className="bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-900 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="space-y-2">
+            <h1 className="text-4xl font-bold tracking-tight">Dashboard</h1>
+            <p className="text-zinc-300 text-lg">
+              Track and manage your expenses at a glance
+            </p>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <StatCard
+            title="Today's Expenses"
+            value={`$${todayTotal.toLocaleString()}`}
+            icon={Calendar}
+            iconColor="bg-blue-600"
+            trend={{
+              value: expenses.length > 0 ? 'Active' : 'No expenses yet',
+              isPositive: expenses.length > 0,
+            }}
+          />
+          <StatCard
+            title="This Week"
+            value={`$${weekTotal.toLocaleString()}`}
+            icon={TrendingDown}
+            iconColor="bg-purple-600"
+            trend={{
+              value: `${expenses.filter(e => {
+                const expenseDate = new Date(e.date);
+                const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+                return expenseDate >= weekAgo;
+              }).length} transactions`,
+              isPositive: true,
+            }}
+          />
+          <StatCard
+            title="This Month"
+            value={`$${monthTotal.toLocaleString()}`}
+            icon={Wallet}
+            iconColor="bg-orange-600"
+            trend={{
+              value: `${expenses.filter(e => {
+                const expenseDate = new Date(e.date);
+                const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+                return expenseDate >= monthAgo;
+              }).length} transactions`,
+              isPositive: true,
+            }}
+          />
         </div>
-      </main>
+
+        {/* Charts & Summary Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+          {/* Charts Section - Takes 2 columns */}
+          <div className="lg:col-span-2 space-y-6">
+            <CategoryBarChart expenses={expenses} />
+            <TrendsLineChart expenses={expenses} days={30} />
+          </div>
+
+          {/* Summary Section - Takes 1 column */}
+          <div className="lg:col-span-1">
+            <Summary expenses={expenses} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
